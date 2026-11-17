@@ -1,0 +1,17 @@
+# 依赖
+node_modules/
+
+# 本机配置（含设备 IP / MAC），模板见 config.example.json
+config.json
+
+# 运行时数据（聊天记录归档目录）
+workspace/
+
+# 系统 / 编辑器杂项
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+.idea/
+.claude/settings.local.json
