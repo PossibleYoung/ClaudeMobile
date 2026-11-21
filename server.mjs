@@ -26,7 +26,8 @@ const MAX_BODY = 45 * 1024 * 1024;
 const MAX_TEXT_FILE = 300 * 1024;
 const MAX_ATTACHMENTS = 8;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MODELS = ['', 'fable', 'opus', 'sonnet', 'haiku'];
+const MODELS = ['opus', 'fable', 'sonnet', 'haiku'];
+const DEFAULT_MODEL = 'opus';
 
 fs.mkdirSync(WORK_DIR, { recursive: true });
 
@@ -384,7 +385,7 @@ async function handle(req, res) {
     if (sessionId && !UUID_RE.test(sessionId)) return sendJson(res, 400, { error: 'bad id' });
     if (sessionId && busySessions.has(sessionId)) return sendJson(res, 409, { error: '上一条还在回复中' });
     const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0, MAX_ATTACHMENTS) : [];
-    const model = MODELS.includes(body.model) ? body.model : '';
+    const model = MODELS.includes(body.model) ? body.model : DEFAULT_MODEL;
     if (!String(body.text || '').trim() && !attachments.length) return sendJson(res, 400, { error: '消息是空的' });
     const content = buildContent(body.text, attachments);
 

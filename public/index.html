@@ -83,7 +83,8 @@ header h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; text-align: c
 .bubble th { background: var(--code); }
 
 #composer { border-top: 1px solid var(--line); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
-#pending { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px 8px; }
+#pending { display: flex; flex-wrap: wrap; gap: 10px 8px; padding: 0 4px 8px; }
+#pending:not(:empty) { padding-top: 6px; }
 #pending .chip button { color: var(--muted); font-size: 16px; line-height: 1; padding: 2px; }
 #pending .chip img { width: 28px; height: 28px; object-fit: cover; border-radius: 6px; }
 .row { display: flex; align-items: flex-end; gap: 4px; }
@@ -94,6 +95,25 @@ header h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; text-align: c
 #send:disabled { opacity: .4; }
 #send svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 #send.stop svg { fill: currentColor; stroke: none; }
+
+#composer { position: relative; }
+.row .tool { width: 40px; color: var(--muted); }
+.row .tool[aria-expanded="true"] { color: var(--accent); }
+#moreBtn svg { transition: transform .15s; }
+#moreBtn[aria-expanded="true"] svg { transform: rotate(45deg); }
+/* 输入了文字后收起拍照、图片按钮，给输入框腾地方；仍可从「+」里选 */
+#composer.typing .quick { display: none; }
+#moreMenu { position: absolute; left: 8px; bottom: calc(100% + 6px); z-index: 5; min-width: 200px; padding: 6px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+#moreMenu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border-radius: 10px; text-align: left; }
+#moreMenu button:active { background: var(--user); }
+#moreMenu svg { width: 22px; height: 22px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#moreMenu small { margin-left: auto; color: var(--muted); font-size: 12px; }
+#pending .chip.img { padding: 0; border: 0; position: relative; background: none; }
+#pending .chip.img img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; display: block; }
+#pending .chip.img button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--text); color: var(--bg); font-size: 14px; line-height: 22px; text-align: center; padding: 0; }
+@media (prefers-reduced-motion: reduce) { #moreBtn svg { transition: none; } }
 
 #shade { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; }
 #drawer { position: fixed; top: 0; bottom: 0; left: 0; width: min(84vw, 340px); background: var(--panel); z-index: 11;
@@ -128,12 +148,21 @@ header h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; text-align: c
   <div id="composer">
     <div id="pending"></div>
     <div class="row">
-      <button class="icon-btn" id="attachBtn" aria-label="添加图片或文件"><svg viewBox="0 0 24 24"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg></button>
+      <button class="icon-btn tool" id="moreBtn" aria-label="更多：拍照、图片、文件" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="icon-btn tool quick" id="cameraBtn" aria-label="拍照"><svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button class="icon-btn tool quick" id="photoBtn" aria-label="从相册选图片"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-9 8.5"/></svg></button>
       <textarea id="input" rows="1" placeholder="发消息" enterkeyhint="enter"></textarea>
       <button id="send" aria-label="发送" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </div>
-    <input id="file" type="file" multiple class="hidden"
-      accept="image/*,application/pdf,text/*,.md,.json,.csv,.log,.py,.js,.ts,.html,.css,.xml,.yaml,.yml,.ini,.sql,.java,.c,.cpp,.h,.go,.rs,.sh,.bat,.ps1">
+    <div id="moreMenu" class="hidden" role="menu">
+      <button role="menuitem" data-pick="camera"><svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg>拍照</button>
+      <button role="menuitem" data-pick="photo"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-9 8.5"/></svg>图片</button>
+      <button role="menuitem" data-pick="file"><svg viewBox="0 0 24 24"><path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5"/></svg>文件<small>PDF、文本、代码</small></button>
+    </div>
+    <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden">
+    <input id="photoInput" type="file" accept="image/*" multiple class="hidden">
+    <input id="fileInput" type="file" multiple class="hidden"
+      accept="application/pdf,text/*,.md,.json,.csv,.log,.py,.js,.ts,.html,.css,.xml,.yaml,.yml,.ini,.sql,.java,.c,.cpp,.h,.go,.rs,.sh,.bat,.ps1,image/*">
   </div>
 </div>
 
@@ -144,9 +173,8 @@ header h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; text-align: c
   <div class="bottom">
     <label>模型
       <select id="model">
-        <option value="">默认</option>
+        <option value="opus">Opus（默认）</option>
         <option value="fable">Fable</option>
-        <option value="opus">Opus</option>
         <option value="sonnet">Sonnet</option>
         <option value="haiku">Haiku</option>
       </select>
@@ -412,10 +440,10 @@ async function addFiles(files) {
 function renderPending() {
   const box = $('pending'); box.innerHTML = '';
   state.pending.forEach((a, idx) => {
-    const chip = document.createElement('div'); chip.className = 'chip';
-    if (a.kind === 'image') { const img = document.createElement('img'); img.src = a.url; img.alt = ''; chip.appendChild(img); }
-    const s = document.createElement('span'); s.textContent = a.name; chip.appendChild(s);
-    const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', '移除');
+    const chip = document.createElement('div'); chip.className = 'chip' + (a.kind === 'image' ? ' img' : '');
+    if (a.kind === 'image') { const img = document.createElement('img'); img.src = a.url; img.alt = a.name; chip.appendChild(img); }
+    else { const s = document.createElement('span'); s.textContent = (a.kind === 'pdf' ? 'PDF · ' : '') + a.name; chip.appendChild(s); }
+    const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', '移除 ' + a.name);
     x.onclick = () => { state.pending.splice(idx, 1); renderPending(); };
     chip.appendChild(x); box.appendChild(chip);
   });
@@ -440,7 +468,7 @@ async function send() {
   const wasNew = !state.sessionId;
   addMsg('user', text, atts.map((a) => ({ kind: a.kind, name: a.name, url: a.url })), state.sessionId);
   if (wasNew) $('title').textContent = (text || atts[0].name).slice(0, 30);
-  inputEl.value = ''; autoGrow(); state.pending = []; renderPending();
+  inputEl.value = ''; autoGrow(); updateTyping(); state.pending = []; renderPending();
   setBusy(true);
 
   const wrap = addMsg('assistant', '');
@@ -522,10 +550,24 @@ $('menuBtn').onclick = openDrawer;
 $('shade').onclick = closeDrawer;
 $('newBtn').onclick = newChat;
 $('drawerNew').onclick = () => { closeDrawer(); newChat(); inputEl.focus(); };
-$('attachBtn').onclick = () => $('file').click();
-$('file').onchange = (e) => { addFiles([...e.target.files]); e.target.value = ''; };
+const PICKERS = { camera: 'cameraInput', photo: 'photoInput', file: 'fileInput' };
+function setMenu(open) {
+  $('moreMenu').classList.toggle('hidden', !open);
+  $('moreBtn').setAttribute('aria-expanded', String(open));
+}
+function pick(kind) { setMenu(false); $(PICKERS[kind]).click(); }
+$('moreBtn').onclick = (e) => { e.stopPropagation(); setMenu($('moreMenu').classList.contains('hidden')); };
+$('cameraBtn').onclick = () => pick('camera');
+$('photoBtn').onclick = () => pick('photo');
+$('moreMenu').addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b) pick(b.dataset.pick); });
+document.addEventListener('click', (e) => { if (!e.target.closest('#moreMenu, #moreBtn')) setMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+for (const id of Object.values(PICKERS)) {
+  $(id).onchange = (e) => { addFiles([...e.target.files]); e.target.value = ''; };
+}
 sendBtn.onclick = () => (state.busy ? stop() : send());
-inputEl.addEventListener('input', () => { autoGrow(); updateSend(); });
+function updateTyping() { $('composer').classList.toggle('typing', inputEl.value.length > 0); }
+inputEl.addEventListener('input', () => { autoGrow(); updateSend(); updateTyping(); });
 inputEl.addEventListener('keydown', (e) => {
   // 电脑键盘：回车发送，Shift+回车换行。手机软键盘：回车换行，用按钮发送。
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer: coarse)').matches) {
@@ -554,7 +596,8 @@ async function boot() {
     banner.classList.remove('hidden');
   } else banner.classList.add('hidden');
   try {
-    const mdl = localStorage.getItem('cm_model'); if (mdl !== null) $('model').value = mdl;
+    const mdl = localStorage.getItem('cm_model');
+    if (mdl && [...$('model').options].some((o) => o.value === mdl)) $('model').value = mdl; // 旧版存的「默认」会回到 Opus
     const last = localStorage.getItem('cm_last'); if (last) openSession(last);
   } catch {}
 }
