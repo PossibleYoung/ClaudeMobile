@@ -6,6 +6,8 @@
 <title>我的 Claude</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/katex/katex.min.css">
+<script defer src="/katex/katex.min.js"></script>
 <meta name="theme-color" content="#faf8f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b1c1a" media="(prefers-color-scheme: dark)">
 <style>
@@ -71,6 +73,9 @@ header h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; text-align: c
 .bubble blockquote { margin: 0 0 10px; padding: 2px 12px; border-left: 3px solid var(--line); color: var(--muted); }
 .bubble hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .bubble a { color: var(--accent); }
+.bubble .katex { font-size: 1.08em; }
+.bubble .katex-display { margin: 8px 0; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.bubble .math-raw { font-family: ui-monospace, Consolas, monospace; font-size: 14px; color: var(--muted); }
 .bubble code { font: 14px/1.5 ui-monospace, Consolas, "Courier New", monospace; background: var(--code); padding: 1px 5px; border-radius: 5px; }
 .code { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code); }
 .codebar { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 2px 12px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
@@ -237,13 +242,45 @@ function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;
 function inline(s) {
   const codes = [];
   s = s.replace(/`([^`\n]+)`/g, (_, c) => { codes.push('<code>' + esc(c) + '</code>'); return '\u0001' + (codes.length - 1) + '\u0001'; });
-  s = esc(s);
+  s = esc(s).replace(/\\\$/g, '$'); // \$ 是转义的美元符号
   s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
   s = s.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/(^|[^*\w])\*([^*\s][^*\n]*?)\*(?![*\w])/g, '$1<em>$2</em>');
   s = s.replace(/~~([^~\n]+?)~~/g, '<del>$1</del>');
   return s.replace(/\u0001(\d+)\u0001/g, (_, i) => codes[+i]);
 }
+// ---------- 数学公式（KaTeX） ----------
+// 先把公式抠出来换成占位符，Markdown 处理完再换回渲染结果，避免 * _ | 等符号被当成格式。
+// 支持 $$…$$、\[…\]（独立成块）和 $…$、\(…\)（行内）；代码里的 $ 不处理，$5 这类金额不会被误认。
+const MATH_RE = /(`{3,})[\s\S]*?(?:\1|$)|(`+)[^`\n]*?\2|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<![\\$\w])\$(?![\s$])((?:\\.|[^$\\\n`])+?)(?<!\s)\$(?![\d$])/g;
+// 行内 $…$ 里出现中文标点，多半是两个金额之间的普通文字，不当公式
+const NOT_INLINE_MATH = /[　-〿！-／：-＠]/;
+function renderMath(tex, display) {
+  if (window.katex) {
+    try { return katex.renderToString(tex.trim(), { displayMode: display, throwOnError: false, strict: 'ignore', output: 'htmlAndMathml' }); } catch {}
+  }
+  return '<span class="math-raw">' + esc(display ? '$$' + tex + '$$' : '$' + tex + '$') + '</span>';
+}
+function renderMd(src) {
+  const maths = [];
+  src = src.replace(MATH_RE, (all, fence, tick, dbl, brk, paren, single) => {
+    if (fence || tick) return all; // 代码原样保留
+    if (single !== undefined && NOT_INLINE_MATH.test(single)) return all;
+    const display = dbl !== undefined || brk !== undefined;
+    maths.push(renderMath(dbl ?? brk ?? paren ?? single, display));
+    const ph = '\u0003' + (maths.length - 1) + '\u0003';
+    return display ? '\n\n' + ph + '\n\n' : ph;
+  });
+  return md(src).replace(/\u0003(\d+)\u0003/g, (_, i) => maths[+i]);
+}
+// KaTeX 加载完成前已经显示的消息，加载后重新渲染一遍
+window.addEventListener('load', () => {
+  if (!window.katex) return;
+  document.querySelectorAll('.msg.assistant').forEach((w) => {
+    if (w.dataset.raw && /\$|\\[[(]/.test(w.dataset.raw)) w.querySelector('.bubble').innerHTML = renderMd(w.dataset.raw);
+  });
+});
+
 function md(src) {
   const fences = [];
   src = src.replace(/(^|\n)```([^\n`]*)\n([\s\S]*?)(?:\n```(?=\n|$)|$)/g, (_, pre, lang, code) => {
@@ -317,7 +354,7 @@ function addMsg(role, text, atts, sessionId) {
   }
   const bubble = document.createElement('div'); bubble.className = 'bubble';
   if (role === 'user') { if (text) bubble.textContent = text; else bubble.classList.add('hidden'); }
-  else { bubble.innerHTML = md(text || ''); }
+  else { bubble.innerHTML = renderMd(text || ''); }
   wrap.appendChild(bubble);
   if (role === 'assistant') {
     wrap.dataset.raw = text || '';
@@ -481,7 +518,7 @@ async function send() {
   const paint = () => {
     if (!dirty) return; dirty = false;
     const stick = nearBottom();
-    bubble.innerHTML = md(raw); wrap.dataset.raw = raw;
+    bubble.innerHTML = renderMd(raw); wrap.dataset.raw = raw;
     if (stick) toBottom();
   };
   const timer = setInterval(paint, 80);

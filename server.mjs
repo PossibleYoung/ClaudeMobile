@@ -18,6 +18,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const WORK_DIR = path.join(ROOT, 'workspace'); // 空文件夹，只用来归类聊天记录
 const CONFIG_PATH = path.join(ROOT, 'config.json');
+const KATEX_DIR = path.join(ROOT, 'node_modules', 'katex', 'dist');
 const CLAUDE_EXE = path.join(
   ROOT, 'node_modules', '@anthropic-ai', 'claude-agent-sdk-win32-x64', 'claude.exe',
 );
@@ -308,6 +309,19 @@ async function handle(req, res) {
     if (p.startsWith('/api/')) return sendJson(res, 403, { error: denied });
     res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>无法访问</title><body style="font:16px/1.6 system-ui;padding:24px"><h2>无法访问</h2><p>${denied}</p><p>只有在电脑上登记过的设备可以使用。</p>`);
+    return;
+  }
+
+  // 公式渲染库 KaTeX：从本机 node_modules 提供，手机不需要访问外网
+  const kx = /^\/katex\/(katex\.min\.js|katex\.min\.css|fonts\/[\w-]+\.(?:woff2|woff|ttf))$/.exec(p);
+  if (req.method === 'GET' && kx) {
+    const file = path.join(KATEX_DIR, ...kx[1].split('/'));
+    const type = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf' }[path.extname(file).slice(1)];
+    fs.stat(file, (err) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' });
+      fs.createReadStream(file).pipe(res);
+    });
     return;
   }
 
